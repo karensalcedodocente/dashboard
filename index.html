@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Desempeño Escolar</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carga de la fuente para un estilo divertido y legible, usando 'Acme' como substituto para 'Letters for Learners' -->
+    <link href="https://fonts.googleapis.com/css2?family=Acme&display=swap" rel="stylesheet">
+    <!-- Carga de Chart.js para los diagramas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* Definición de la fuente personalizada para un estilo vibrante y amigable */
+        .letters-for-learners {
+            font-family: 'Acme', cursive;
+        }
+        /* Tema Oscuro y Contraste Vibrante */
+        body {
+            background-color: #121212; /* Fondo muy oscuro */
+            color: #E5E7EB; /* Texto base claro */
+        }
+        .dark-card {
+            background-color: #1f2937; /* Fondo de tarjeta oscuro */
+            border-radius: 1.5rem; /* rounded-3xl */
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.5); /* Sombra oscura */
+        }
+        .vibrant-header {
+            color: #00FFFF; /* Cyan vibrante para H1 */
+        }
+        .vibrant-text-primary {
+            color: #FFD700; /* Dorado brillante */
+        }
+        .vibrant-text-secondary {
+            color: #FF69B4; /* Rosa Chicle/Hot Pink */
+        }
+        .grade-fail {
+            color: #EF4444; /* Rojo vibrante */
+            font-weight: bold;
+        }
+        .grade-pass {
+            color: #10B981; /* Verde vibrante */
+        }
+    </style>
+</head>
+<body class="letters-for-learners p-4 md:p-8">
+
+    <header class="text-center mb-8">
+        <h1 class="text-4xl md:text-5xl font-extrabold vibrant-header tracking-wider mb-2 drop-shadow-lg">
+            Dashboard de Desempeño
+        </h1>
+        <p class="text-xl vibrant-text-secondary font-semibold">
+            Resultados del Período - Grado Cuarto
+        </p>
+    </header>
+
+    <!-- Filtros Dinámicos -->
+    <section class="dark-card p-4 mb-8 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="lg:col-span-1">
+            <label for="filter-desempeno" class="block text-sm font-medium vibrant-text-primary mb-1">Filtro por Desempeño</label>
+            <select id="filter-desempeno" class="w-full p-2 rounded bg-gray-700 border-gray-600 text-white" onchange="applyFilters()">
+                <option value="Promedio Período">Promedio General (Distribución)</option>
+                <option value="D1">D1: Identifica y Clasifica Componentes (Informática)</option>
+                <option value="D2">D2: Sigue el Proceso de Creación de Objetos (Tecnología)</option>
+                <option value="D3">D3: Maneja Herramientas Básicas de Office (Ofimática)</option>
+                <option value="D4">D4: Cumple y Respeta Normas de Comportamiento</option>
+            </select>
+        </div>
+        <div class="lg:col-span-2">
+            <label for="filter-estudiante" class="block text-sm font-medium vibrant-text-primary mb-1">Filtro por Estudiante</label>
+            <select id="filter-estudiante" class="w-full p-2 rounded bg-gray-700 border-gray-600 text-white" onchange="applyFilters()">
+                <option value="all">Ver Todos los Estudiantes</option>
+            </select>
+        </div>
+        <div class="lg:col-span-1">
+            <label for="filter-resultado" class="block text-sm font-medium vibrant-text-primary mb-1">Filtro por Resultado</label>
+            <select id="filter-resultado" class="w-full p-2 rounded bg-gray-700 border-gray-600 text-white" onchange="applyFilters()">
+                <option value="all">Todos</option>
+                <option value="Aprobado">Solo Aprobados</option>
+                <option value="Perdido">Solo Perdidos</option>
+            </select>
+        </div>
+         <div class="lg:col-span-1 flex items-end">
+            <button onclick="applyFilters()" class="w-full p-2 rounded-lg font-bold bg-cyan-600 text-gray-900 hover:bg-cyan-400 transition">Aplicar Filtros</button>
+        </div>
+    </section>
+
+    <!-- KPIs de Rendimiento Grupal -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <!-- KPI: Tasa de Aprobación -->
+        <div class="dark-card p-6 border-b-4 border-emerald-500">
+            <p class="text-lg font-semibold text-emerald-400 uppercase">Tasa de Aprobación</p>
+            <p id="kpi-approval" class="text-5xl font-extrabold mt-1 vibrant-text-primary">--%</p>
+            <p class="text-sm text-gray-400">Estudiantes Aprobados</p>
+        </div>
+
+        <!-- KPI: Estudiantes Perdidos -->
+        <div class="dark-card p-6 border-b-4 border-red-500">
+            <p class="text-lg font-semibold text-red-400 uppercase">Estudiantes Perdidos</p>
+            <p id="kpi-failed" class="text-5xl font-extrabold mt-1 vibrant-text-primary">--</p>
+            <p class="text-sm text-gray-400">Requieren Nivelación</p>
+        </div>
+
+        <!-- KPI: Área Crítica -->
+        <div class="dark-card p-6 border-b-4 border-yellow-500">
+            <p class="text-lg font-semibold text-yellow-400 uppercase">Área Crítica de Refuerzo</p>
+            <p id="kpi-critical" class="text-xl font-extrabold mt-1 vibrant-text-primary break-words">--</p>
+            <p class="text-sm text-gray-400">Mayor Número de Fallos</p>
+        </div>
+    </section>
+
+    <!-- Área de Gráficas Dinámicas (Pestañas) -->
+    <section class="dark-card p-6 mb-8 col-span-1 lg:col-span-3">
+        <div class="flex border-b border-gray-600 mb-6">
+            <button id="tab-fails" onclick="switchChart('fails'); createFailsChart();" class="px-4 py-2 text-sm md:text-base font-bold text-gray-100 border-b-2 border-cyan-400 hover:text-cyan-400 transition">
+                Rendimiento Crítico
+            </button>
+            <button id="tab-radar" onclick="switchChart('radar'); createDimensionesChart(document.getElementById('filter-estudiante').value);" class="px-4 py-2 text-sm md:text-base font-bold text-gray-400 hover:text-cyan-400 transition">
+                Perfil de Desempeño (Radar)
+            </button>
+            <button id="tab-distribucion" onclick="switchChart('distribucion'); createDistributionChart(document.getElementById('filter-desempeno').value);" class="px-4 py-2 text-sm md:text-base font-bold text-gray-400 hover:text-cyan-400 transition">
+                Distribución de Notas
+            </button>
+        </div>
+
+        <!-- Contenedores de Gráficas -->
+        <div id="chart-fails" class="chart-container h-96">
+            <h2 class="text-2xl font-bold text-teal-400 mb-4">Fallos vs. Promedio Grupal por Dimensión</h2>
+            <canvas id="failsChart"></canvas>
+        </div>
+        <div id="chart-radar" class="chart-container h-96 hidden">
+            <h2 class="text-2xl font-bold text-orange-400 mb-4" id="radar-chart-title">Promedio de Grupo por Dimensión</h2>
+            <canvas id="dimensionesChart"></canvas>
+        </div>
+        <div id="chart-distribucion" class="chart-container h-96 hidden">
+            <h2 class="text-2xl font-bold text-magenta-400 mb-4" id="distribution-chart-title">Distribución de Notas Individuales (Frecuencia)</h2>
+            <canvas id="distributionChart"></canvas>
+        </div>
+
+    </section>
+
+    <!-- Tabla Simplificada de Promedio Individual -->
+    <section class="lg:col-span-3 mb-8 dark-card p-6">
+        <h2 class="text-2xl font-bold text-sky-400 mb-4 border-b pb-2 border-gray-600">
+            Desempeño Individual (Promedio General Ordenable)
+        </h2>
+        <div class="overflow-x-auto rounded-xl border border-gray-700">
+            <table id="student-average-table" class="min-w-full divide-y divide-gray-700">
+                <thead class="bg-gray-800">
+                    <tr id="table-header-row">
+                         <!-- Cabeceras generadas por JS -->
+                    </tr>
+                </thead>
+                <tbody id="student-table-body" class="bg-gray-900 divide-y divide-gray-700">
+                    <!-- Filas de datos -->
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Sección de Análisis y Recomendaciones Pedagógicas -->
+    <section class="lg:col-span-3 dark-card p-6 mb-8 border-t-4 border-purple-500">
+        <h2 id="analysis-title" class="text-3xl font-extrabold text-purple-400 mb-4">🎯 Análisis y Foco Pedagógico Grupal</h2>
+        <div id="analysis-diagnosis" class="bg-gray-800 p-4 rounded-lg text-gray-200 space-y-4">
+            <!-- Contenido generado por JS -->
+        </div>
+    </section>
+
+    <script type="text/javascript">
+        // Datos CSV proporcionados
+        const dataCSV = `Estudiante,D1: Identifica y Clasifica Componentes (Informática),D2: Sigue el Proceso de Creación de Objetos (Tecnología),D3: Maneja Herramientas Básicas de Office (Ofimática),D4: Cumple y Respeta Normas de Comportamiento,Promedio Período,Resultado del Período
+Ana Sofía R.,2.5,2.8,3.5,4.9,3.43,Perdido
+Juan David M.,4.3,4.7,4.4,5,4.6,Aprobado
+María José L.,3.2,3.8,4.1,4.5,3.9,Aprobado
+Santiago P.,5,4.9,4.8,5,4.93,Aprobado
+Valeria H.,3.8,3.5,2.9,4.3,3.63,Perdido
+Sebastián V.,5,5,5,5,5,Aprobado
+Gabriela C.,3.5,2.7,3.7,4.1,3.5,Perdido
+Tomás A.,4.5,4.3,4.8,5,4.65,Aprobado
+Isabella S.,2.8,3.7,3.5,4.8,3.7,Perdido
+Nicolás F.,5,4.8,4.5,5,4.83,Aprobado
+Laura V.,3.8,2.9,4.3,4.5,3.88,Perdido
+Samuel B.,2.9,3.1,3.2,4.7,3.48,Perdido
+Camila P.,4.9,4.5,4.6,5,4.75,Aprobado
+David G.,3.1,3.2,3.9,4.5,3.68,Perdido
+Felipe S.,4.2,4.1,4.9,5,4.55,Aprobado
+Daniela M.,2.7,3.6,3.4,4.9,3.65,Perdido
+`;
+        const PASS_GRADE = 3.0;
+        let studentData = [];
+        let performanceMetrics = {};
+        const performanceKeys = ['D1', 'D2', 'D3', 'D4'];
+        let activeSort = { column: 'Promedio Período', direction: 'desc' };
+        let charts = {}; // Para almacenar instancias de Chart.js
+
+        // --- Paleta de Colores Vibrantes ---
+        const CHART_COLORS = [
+            '#FF6384', // Rojo Coral para Fallos
+            '#36A2EB', // Azul Brillante para Promedio
+            '#FFCE56', // Amarillo Soleado para Referencia
+            '#00FFFF', // Cian para Estudiante Individual
+            '#9966FF', // Violeta Eléctrico
+            '#FF9F40', // Naranja Vivo
+        ];
+
+        // --------------------------------------------------------------------------------
+        // 1. ANÁLISIS Y PREPARACIÓN DE DATOS
+        // --------------------------------------------------------------------------------
+
+        /**
+         * Parsea el CSV, calcula métricas y define los nombres completos de los desempeños.
+         */
+        function parseAndAnalyzeData() {
+            const lines = dataCSV.trim().split('\n');
+            if (lines.length < 2) return;
+
+            const headersFull = lines[0].split(',').map(h => h.trim());
+            const dataRows = lines.slice(1);
+            studentData = [];
+            
+            const performanceFullNames = {};
+            // Mapear D1 a D4 a sus nombres completos
+            performanceKeys.forEach((key, index) => {
+                performanceFullNames[key] = headersFull[index + 1]; 
+            });
+            // Agregar el Promedio General
+            performanceFullNames['Promedio Período'] = 'Promedio General del Período';
+
+            let totalStudents = dataRows.length;
+            let approvedStudents = 0;
+            let totalFailsByD = { 'D1': 0, 'D2': 0, 'D3': 0, 'D4': 0 };
+            let totalAvgByD = { 'D1': 0, 'D2': 0, 'D3': 0, 'D4': 0 };
+
+            dataRows.forEach(row => {
+                const values = row.split(',').map(v => v.trim());
+                let student = {};
+                
+                student['Estudiante'] = values[0];
+                // Usamos el índice 5 para el Promedio Período
+                student['Promedio Período'] = parseFloat(values[5]); 
+                student['Resultado del Período'] = values[6];
+
+                let hasFailed = false;
+
+                performanceKeys.forEach((key, i) => {
+                    const gradeIndex = i + 1;
+                    const grade = parseFloat(values[gradeIndex]);
+                    
+                    student[key] = grade;
+
+                    // Cómputo de métricas
+                    if (grade < PASS_GRADE) {
+                        totalFailsByD[key]++;
+                        hasFailed = true;
+                    }
+                    totalAvgByD[key] += (grade || 0);
+                });
+
+                student['HasFailed'] = hasFailed;
+                if (!hasFailed) {
+                    approvedStudents++;
+                }
+
+                studentData.push(student);
+            });
+
+            // Recalcular Promedios
+            performanceKeys.forEach(key => {
+                totalAvgByD[key] = parseFloat((totalAvgByD[key] / totalStudents).toFixed(2));
+            });
+
+            // Determinar Área Crítica
+            let maxFails = 0;
+            let criticalAreas = [];
+            performanceKeys.forEach(key => {
+                const fails = totalFailsByD[key];
+                if (fails > maxFails) {
+                    maxFails = fails;
+                    criticalAreas = [key];
+                } else if (fails === maxFails && maxFails > 0) {
+                    criticalAreas.push(key);
+                }
+            });
+
+            performanceMetrics = {
+                totalStudents,
+                approvedStudents,
+                totalFailedStudents: totalStudents - approvedStudents,
+                approvalPercentage: parseFloat(((approvedStudents / totalStudents) * 100).toFixed(1)),
+                failsByPerformance: totalFailsByD,
+                avgByPerformance: totalAvgByD,
+                criticalAreas,
+                performanceFullNames
+            };
+        }
+
+        // --------------------------------------------------------------------------------
+        // 2. RENDERIZADO DE LA INTERFAZ (KPIs y Tabla)
+        // --------------------------------------------------------------------------------
+
+        /**
+         * Renderiza los KPIs en la sección principal.
+         */
+        function renderKPIs() {
+            const { approvalPercentage, totalFailedStudents, criticalAreas, performanceFullNames } = performanceMetrics;
+            document.getElementById('kpi-approval').textContent = `${approvalPercentage}%`;
+            document.getElementById('kpi-failed').textContent = totalFailedStudents;
+            
+            if (criticalAreas.length > 0) {
+                const primaryKey = criticalAreas[0];
+                const fullName = performanceFullNames[primaryKey];
+                // Extraer el texto entre paréntesis (ej: Informática)
+                const matchResult = fullName.match(/\(([^)]+)\)/); 
+                const abbr = matchResult && matchResult[1] ? matchResult[1] : primaryKey; 
+                document.getElementById('kpi-critical').textContent = `${primaryKey}: ${abbr}`;
+            } else {
+                document.getElementById('kpi-critical').textContent = 'Ninguna';
+            }
+        }
+
+        /**
+         * Genera las opciones para los filtros de estudiantes.
+         */
+        function renderStudentFilters() {
+            const select = document.getElementById('filter-estudiante');
+            studentData.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student.Estudiante;
+                option.textContent = student.Estudiante;
+                select.appendChild(option);
+            });
+        }
+        
+        /**
+         * Genera las cabeceras de la tabla simplificada.
+         */
+        function renderTableHeader() {
+            const headerRow = document.getElementById('table-header-row');
+            headerRow.innerHTML = ''; 
+
+            // Cabecera Estudiante
+            let th = document.createElement('th');
+            th.className = 'cursor-pointer px-4 py-3 text-left text-xs font-medium text-gray-200 uppercase tracking-wider';
+            th.setAttribute('data-sort', 'Estudiante');
+            th.textContent = 'Estudiante';
+            headerRow.appendChild(th);
+            
+            // Cabeceras Promedio y Resultado
+            ['Promedio Período', 'Resultado del Período'].forEach(label => {
+                th = document.createElement('th');
+                th.className = 'cursor-pointer px-4 py-3 text-left text-xs font-medium text-gray-200 uppercase tracking-wider';
+                th.setAttribute('data-sort', label);
+                th.textContent = label.replace(' del Período', ''); 
+                headerRow.appendChild(th);
+            });
+        }
+
+        /**
+         * Renderiza la tabla de estudiantes, aplicando ordenamiento.
+         */
+        function renderStudentTable(data = studentData) {
+            const tbody = document.getElementById('student-table-body');
+            tbody.innerHTML = '';
+
+            // Aplicar ordenamiento
+            data.sort((a, b) => {
+                let aVal = a[activeSort.column];
+                let bVal = b[activeSort.column];
+
+                if (activeSort.column === 'Promedio Período') {
+                    aVal = parseFloat(aVal);
+                    bVal = parseFloat(bVal);
+                }
+                
+                let comparison = 0;
+                if (typeof aVal === 'string' && typeof bVal === 'string') {
+                    comparison = aVal.localeCompare(bVal);
+                } else if (aVal > bVal) {
+                    comparison = 1;
+                } else if (aVal < bVal) {
+                    comparison = -1;
+                }
+
+                return activeSort.direction === 'asc' ? comparison : comparison * -1;
+            });
+            
+            data.forEach(student => {
+                const row = tbody.insertRow();
+                row.className = 'hover:bg-gray-700 transition duration-150';
+                
+                // Estudiante
+                let cell = row.insertCell();
+                cell.textContent = student.Estudiante;
+                cell.className = 'px-4 py-2 whitespace-nowrap text-sm font-medium vibrant-text-primary';
+
+                // Promedio Período
+                cell = row.insertCell();
+                cell.textContent = student['Promedio Período'].toFixed(2);
+                cell.className = 'px-4 py-2 whitespace-nowrap text-sm font-bold text-cyan-400';
+
+                // Resultado
+                cell = row.insertCell();
+                const isFailed = student['Resultado del Período'] === 'Perdido';
+                const resultColor = isFailed ? 'bg-red-700 text-red-100' : 'bg-emerald-700 text-emerald-100';
+                cell.innerHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${resultColor}">${student['Resultado del Período']}</span>`;
+                cell.className = 'px-4 py-2 whitespace-nowrap text-sm';
+            });
+        }
+
+        /**
+         * Configura el evento de ordenamiento de la tabla.
+         */
+        function setupTableSorting() {
+            document.querySelectorAll('#student-average-table th[data-sort]').forEach(header => {
+                header.addEventListener('click', () => {
+                    const column = header.getAttribute('data-sort');
+                    let direction = 'asc';
+
+                    if (activeSort.column === column) {
+                        direction = activeSort.direction === 'asc' ? 'desc' : 'asc';
+                    }
+
+                    activeSort = { column, direction };
+                    renderStudentTable();
+                });
+            });
+        }
+        
+        // --------------------------------------------------------------------------------
+        // 3. LÓGICA DE FILTROS Y GRÁFICAS
+        // --------------------------------------------------------------------------------
+        
+        let filteredData = studentData;
+
+        /**
+         * Aplica todos los filtros y actualiza la vista.
+         */
+        function applyFilters() {
+            const studentFilter = document.getElementById('filter-estudiante').value;
+            const resultFilter = document.getElementById('filter-resultado').value;
+            const desempenoFilter = document.getElementById('filter-desempeno').value;
+
+            // 1. Filtrar los datos para la tabla (solo por Estudiante/Resultado)
+            filteredData = studentData.filter(student => {
+                const matchesStudent = studentFilter === 'all' || student.Estudiante === studentFilter;
+                const matchesResult = resultFilter === 'all' || student['Resultado del Período'] === resultFilter;
+                
+                return matchesStudent && matchesResult;
+            });
+            
+            // Re-renderizar la tabla con los filtros de Estudiante/Resultado
+            renderStudentTable(filteredData);
+            
+            // 2. Actualizar el análisis pedagógico (individual o grupal)
+            if (studentFilter !== 'all') {
+                renderIndividualAnalysis(studentFilter);
+            } else {
+                renderGroupAnalysis();
+            }
+
+            // 3. Actualizar la gráfica dinámica según los filtros
+            if (studentFilter !== 'all') {
+                // Si hay un estudiante seleccionado, forzamos el Radar Comparativo
+                switchChart('radar');
+                createDimensionesChart(studentFilter);
+            } else if (desempenoFilter !== 'Promedio Período' && desempenoFilter !== 'all') {
+                // Si el filtro de desempeño está activo (D1, D2, D3, D4), forzamos la Distribución
+                 switchChart('distribucion'); 
+                 createDistributionChart(desempenoFilter);
+            } else if (desempenoFilter === 'Promedio Período') {
+                 // Si se elige el promedio general en el filtro de desempeño, forzamos la Distribución
+                 switchChart('distribucion'); 
+                 createDistributionChart(desempenoFilter);
+            } else {
+                // Volver a la vista grupal por defecto (Fallos/Promedio y Radar Grupal)
+                switchChart('fails');
+                createFailsChart();
+                createDimensionesChart('all'); // Crea el radar grupal
+            }
+        }
+
+        /**
+         * Función para cambiar la gráfica activa y su botón de pestaña.
+         */
+        function switchChart(chartId) {
+            document.querySelectorAll('.chart-container').forEach(container => container.classList.add('hidden'));
+            document.querySelectorAll('button[id^="tab-"]').forEach(tab => tab.classList.remove('border-cyan-400', 'text-gray-100'));
+            document.querySelectorAll('button[id^="tab-"]').forEach(tab => tab.classList.add('text-gray-400'));
+
+            document.getElementById(`chart-${chartId}`).classList.remove('hidden');
+            document.getElementById(`tab-${chartId}`).classList.add('border-cyan-400', 'text-gray-100');
+            document.getElementById(`tab-${chartId}`).classList.remove('text-gray-400');
+            
+            // Asegurar que Chart.js redibuje si el contenedor estaba oculto
+            if (charts[chartId]) charts[chartId].resize(); 
+        }
+
+        // --------------------------------------------------------------------------------
+        // 4. CREACIÓN DE GRÁFICAS
+        // --------------------------------------------------------------------------------
+
+        /**
+         * Gráfico 1: Fallos vs. Promedio Grupal (Combo Bar/Line)
+         */
+        function createFailsChart() {
+            const ctx = document.getElementById('failsChart').getContext('2d');
+            const failsData = performanceKeys.map(key => performanceMetrics.failsByPerformance[key]);
+            const avgData = performanceKeys.map(key => performanceMetrics.avgByPerformance[key]);
+            const labels = performanceKeys.map(key => performanceMetrics.performanceFullNames[key].match(/\(([^)]+)\)/)?.[1] || key);
+            
+            if (charts.fails) charts.fails.destroy();
+
+            charts.fails = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Estudiantes con nota < 3.0 (Fallas)',
+                            data: failsData,
+                            backgroundColor: CHART_COLORS[0], // Rojo Coral
+                            borderColor: CHART_COLORS[0].slice(0, 7),
+                            borderWidth: 2,
+                            borderRadius: 8,
+                            yAxisID: 'y1', // Usar eje Y izquierdo (conteo)
+                        },
+                        {
+                            type: 'line', // Agregamos una línea
+                            label: 'Promedio Grupal (1-5)',
+                            data: avgData,
+                            borderColor: CHART_COLORS[1], // Azul Brillante
+                            backgroundColor: CHART_COLORS[1] + '40',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.3, // Curva suave
+                            yAxisID: 'y2', // Usar eje Y derecho (promedio)
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#E5E7EB', font: { size: 14 } } },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        y1: {
+                            beginAtZero: true,
+                            max: performanceMetrics.totalStudents,
+                            ticks: { stepSize: 1, color: CHART_COLORS[0] },
+                            title: { display: true, text: 'N° Estudiantes con Fallo', color: CHART_COLORS[0] },
+                            grid: { color: '#374151' }
+                        },
+                        y2: {
+                            position: 'right', // Eje Y en la derecha
+                            min: 1.0,
+                            max: 5.0,
+                            ticks: { stepSize: 0.5, color: CHART_COLORS[1] },
+                            title: { display: true, text: 'Promedio General (1-5)', color: CHART_COLORS[1] },
+                            grid: { drawOnChartArea: false } // No dibujar grilla para este eje
+                        },
+                        x: {
+                            ticks: { color: '#E5E7EB', autoSkip: false, maxRotation: 20, minRotation: 20 },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Gráfico 2: Promedio de Grupo (Radar) - Ahora con Comparación Individual
+         * @param {string} studentName - Nombre del estudiante o 'all' para solo grupal
+         */
+        function createDimensionesChart(studentName = 'all') {
+            const ctx = document.getElementById('dimensionesChart').getContext('2d');
+            const labelsCortas = ['D1: Informática', 'D2: Tecnología', 'D3: Ofimática', 'D4: Comportamiento'];
+            
+            const datasets = [];
+            const avgByPerformance = performanceMetrics.avgByPerformance;
+            const promediosDimension = performanceKeys.map(key => avgByPerformance[key]); 
+            const avgColor = CHART_COLORS[2]; // Amarillo Soleado
+
+            // Dataset 1: Promedio de la Clase (Línea Base)
+            datasets.push({
+                label: 'Promedio de la Clase',
+                data: promediosDimension,
+                backgroundColor: avgColor + '20',
+                borderColor: avgColor,
+                pointBackgroundColor: avgColor,
+                pointBorderColor: '#121212',
+                borderWidth: 3,
+            });
+
+            // Dataset 2: Estudiante Específico (Si se seleccionó)
+            if (studentName !== 'all') {
+                const student = studentData.find(s => s.Estudiante === studentName);
+                if (student) {
+                    const studentGrades = performanceKeys.map(key => student[key]);
+                    const studentColor = CHART_COLORS[3]; // Cian
+                    
+                    datasets.push({
+                        label: `${studentName}`,
+                        data: studentGrades,
+                        backgroundColor: studentColor + '40',
+                        borderColor: studentColor,
+                        pointBackgroundColor: studentColor,
+                        pointBorderColor: '#121212',
+                        borderWidth: 3,
+                    });
+                     document.getElementById('radar-chart-title').textContent = `Perfil de Desempeño: ${studentName} vs. Promedio Grupal`;
+                }
+            } else {
+                 document.getElementById('radar-chart-title').textContent = `Promedio de Grupo por Dimensión`;
+            }
+
+            if (charts.radar) charts.radar.destroy();
+
+            charts.radar = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labelsCortas,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#E5E7EB', font: { size: 14 } } },
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { color: '#374151' },
+                            grid: { color: '#374151' },
+                            pointLabels: { font: { size: 14, weight: 'bold' }, color: '#E5E7EB' },
+                            suggestedMin: 1.0,
+                            suggestedMax: 5.0,
+                            ticks: {
+                                beginAtZero: true,
+                                stepSize: 1.0,
+                                backdropColor: 'rgba(18, 18, 18, 0.9)', 
+                                color: '#E5E7EB'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Gráfico 3 (Dinámico): Distribución de Notas (Histograma de Frecuencia)
+         * @param {string} dimensionKey - 'D1', 'D2', 'D3', 'D4' o 'Promedio Período'
+         */
+        function createDistributionChart(dimensionKey = 'Promedio Período') {
+            const ctx = document.getElementById('distributionChart').getContext('2d');
+            
+            // Usamos los datos ya filtrados por Estudiante/Resultado
+            const grades = filteredData.map(student => student[dimensionKey]);
+            const gradeCounts = {};
+
+            // Contar la frecuencia de cada nota (redondeada a un decimal)
+            grades.forEach(grade => {
+                const roundedGrade = Math.round(grade * 10) / 10; 
+                gradeCounts[roundedGrade] = (gradeCounts[roundedGrade] || 0) + 1;
+            });
+
+            // Ordenar las etiquetas de las notas y generar datasets
+            const labels = Object.keys(gradeCounts).sort((a, b) => parseFloat(a) - parseFloat(b));
+            const data = labels.map(label => gradeCounts[label]);
+            
+            // Título
+            const fullTitle = performanceMetrics.performanceFullNames[dimensionKey];
+            document.getElementById('distribution-chart-title').textContent = `Distribución de Notas para ${fullTitle}`;
+
+
+            if (charts.distribucion) charts.distribucion.destroy();
+
+            // Plugin para la línea de referencia de 3.0
+            const passLinePlugin = {
+                id: 'passLine',
+                beforeDraw(chart) {
+                    const { ctx, chartArea: { left, right, top, bottom }, scales: { x } } = chart;
+                    ctx.save();
+                    
+                    const threeIndex = labels.findIndex(l => parseFloat(l) >= PASS_GRADE);
+                    let xPos = 0;
+                        
+                    if (threeIndex >= 0) {
+                        const meta = chart.getDatasetMeta(0).data;
+                        
+                        if (threeIndex > 0) {
+                            // Punto medio entre la última barra < 3.0 y la primera barra >= 3.0
+                            const x1 = meta[threeIndex - 1].x;
+                            const x2 = meta[threeIndex].x;
+                            xPos = (x1 + x2) / 2;
+                        } else if (meta.length > 0) {
+                            // Si todas son >= 3.0, la línea está antes de la primera barra
+                             xPos = meta[0].x - (meta[0].width / 2);
+                        }
+                    }
+                        
+                    if (xPos > 0) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = CHART_COLORS[2]; // Amarillo Soleado para la separación
+                        ctx.lineWidth = 3;
+                        ctx.setLineDash([8, 4]);
+                        ctx.moveTo(xPos, top);
+                        ctx.lineTo(xPos, bottom);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                            
+                        ctx.fillStyle = CHART_COLORS[2];
+                        ctx.font = '14px Acme';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('Nota Mínima (3.0)', xPos, top + 15);
+                    }
+
+                    ctx.restore();
+                }
+            };
+
+
+            charts.distribucion = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: `Frecuencia de Notas (${fullTitle})`,
+                        data: data,
+                        // Color de barra: Rojo si es menor a 3.0, Azul si es mayor o igual
+                        backgroundColor: labels.map(label => parseFloat(label) < PASS_GRADE ? CHART_COLORS[0] : CHART_COLORS[1]), 
+                        borderColor: '#1f2937',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#E5E7EB', font: { size: 14 } } },
+                        title: { display: false } // Título movido al H2
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, color: '#E5E7EB' },
+                            grid: { color: '#374151' }
+                        },
+                        x: {
+                            title: { display: true, text: 'Nota', color: '#E5E7EB' },
+                            ticks: { color: '#E5E7EB' },
+                            grid: { display: false }
+                        }
+                    }
+                },
+                plugins: [passLinePlugin] // Agregar el plugin
+            });
+        }
+
+
+        // --------------------------------------------------------------------------------
+        // 5. ANÁLISIS Y RECOMENDACIONES PEDAGÓGICAS (GRUPAL E INDIVIDUAL)
+        // --------------------------------------------------------------------------------
+
+        /**
+         * Genera el análisis para un estudiante específico.
+         */
+        function renderIndividualAnalysis(studentName) {
+            const student = studentData.find(s => s.Estudiante === studentName);
+            const analysisTitle = document.getElementById('analysis-title');
+            const diagnosisDiv = document.getElementById('analysis-diagnosis');
+            diagnosisDiv.innerHTML = '';
+            
+            analysisTitle.textContent = `🎯 Análisis y Foco Pedagógico Individual: ${studentName}`;
+            document.getElementById('radar-chart-title').textContent = `Perfil de Desempeño: ${studentName} vs. Promedio Grupal`;
+
+            if (!student) {
+                diagnosisDiv.innerHTML = `<p class="text-lg text-red-400 font-bold">Error: Estudiante "${studentName}" no encontrado.</p>`;
+                return;
+            }
+
+            let failedDimensions = [];
+            let strongerDimensions = [];
+            const avgByPerformance = performanceMetrics.avgByPerformance;
+
+            performanceKeys.forEach(key => {
+                const grade = student[key];
+                const avgGrade = avgByPerformance[key];
+                
+                if (grade < PASS_GRADE) {
+                    failedDimensions.push({
+                        key: key,
+                        grade: grade,
+                        fullName: performanceMetrics.performanceFullNames[key],
+                        isBelowAvg: grade < avgGrade // ¿Está también por debajo del promedio?
+                    });
+                } else if (grade >= avgGrade + 0.5) { // Si es significativamente superior al promedio
+                    strongerDimensions.push({
+                        key: key,
+                        grade: grade,
+                        fullName: performanceMetrics.performanceFullNames[key],
+                    });
+                }
+            });
+            
+            const avgGrade = student['Promedio Período'].toFixed(2);
+            let diagnosisHTML = `
+                <p class="text-lg vibrant-text-primary">Diagnóstico de Desempeño General (${avgGrade} / 5.0):</p>
+                <p class="text-gray-300">El estudiante <strong>${studentName}</strong> ${student.HasFailed ? 'ha perdido el periodo' : 'ha aprobado el periodo'} con un promedio de ${avgGrade}.</p>
+            `;
+
+            if (failedDimensions.length === 0) {
+                // Aprobado con excelencia o con fortalezas
+                diagnosisHTML += `
+                    <p class="mt-4 text-lg text-emerald-400 font-bold">¡Excelente desempeño!</p>
+                    <p class="text-gray-400">El estudiante demuestra un dominio adecuado en todas las dimensiones del curso, con ${strongerDimensions.length > 0 ? 'notables fortalezas' : 'un rendimiento sólido'} general.</p>
+                `;
+                if (strongerDimensions.length > 0) {
+                     diagnosisHTML += `
+                        <h3 class="text-xl font-bold mt-4 vibrant-text-secondary">Áreas de Fortaleza (Supera el Promedio Grupal)</h3>
+                        <ul class="list-disc list-inside ml-4 space-y-1 text-gray-400">
+                            ${strongerDimensions.map(dim => `<li><strong>${dim.fullName}</strong>. Nota: <span class="grade-pass">${dim.grade.toFixed(2)}</span></li>`).join('')}
+                        </ul>
+                        <p class="mt-2 text-gray-400">Recomendación: Fomentar el rol de "monitor" o "tutor par" en estas áreas para consolidar el conocimiento y desarrollar habilidades de liderazgo.</p>
+                     `;
+                }
+
+            } else {
+                // Perdido
+                diagnosisHTML += `
+                    <p class="mt-4 text-lg text-red-400 font-bold">Requiere Intervención Urgente en ${failedDimensions.length} ${failedDimensions.length === 1 ? 'Área' : 'Áreas'} (nota < 3.0):</p>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                `;
+
+                failedDimensions.forEach(dim => {
+                    const belowAvgText = dim.isBelowAvg ? ' (También bajo el promedio grupal)' : '';
+                    diagnosisHTML += `<li class="text-yellow-400"><strong>${dim.fullName}</strong>. Nota: <span class="grade-fail">${dim.grade.toFixed(2)}</span>${belowAvgText}</li>`;
+                });
+                diagnosisHTML += `</ul>`;
+
+                // Recomendación de Intervención (Basada en las fallas)
+                diagnosisHTML += `
+                    <h3 class="text-xl font-bold mt-6 vibrant-text-secondary">Plan de Intervención Recomendado</h3>
+                    <p class="mt-2 text-gray-300">El plan debe enfocarse en actividades cortas y prácticas que aborden directamente los conceptos no asimilados en las áreas críticas:</p>
+                    <ol class="list-decimal list-inside ml-4 space-y-1 text-gray-400">
+                `;
+                
+                failedDimensions.forEach(dim => {
+                    let recommendation = '';
+                    switch (dim.key) {
+                        case 'D1':
+                            recommendation = 'Realizar un ejercicio de "desarme virtual" o "etiquetado" de un computador, centrándose en la función de cada componente (CPU, RAM, Disco, etc.).';
+                            break;
+                        case 'D2':
+                            recommendation = 'Diseñar y dibujar el proceso de creación de un objeto simple (ej. un carrito de papel) en 4 pasos, siguiendo rigurosamente una secuencia lógica antes de construirlo.';
+                            break;
+                        case 'D3':
+                            recommendation = 'Ejercicio práctico de formato de texto en Word: se le entrega un texto sin formato y debe aplicar viñetas, tablas sencillas y estilos de título.';
+                            break;
+                        case 'D4':
+                            recommendation = 'Implementar un sistema de refuerzo positivo inmediato para el cumplimiento de normas. Fomentar la autoevaluación diaria de su conducta.';
+                            break;
+                        default:
+                            recommendation = 'Revisión y práctica intensiva de los objetivos de aprendizaje de esta dimensión.';
+                    }
+                    diagnosisHTML += `<li><strong>Refuerzo en ${dim.key}:</strong> ${recommendation}</li>`;
+                });
+
+                diagnosisHTML += `</ol>`;
+
+            }
+            
+            diagnosisDiv.innerHTML = diagnosisHTML;
+            // Forzamos el radar individual para mostrar el contraste
+            createDimensionesChart(studentName); 
+            switchChart('radar');
+        }
+
+        /**
+         * Genera el análisis grupal (función original).
+         */
+        function renderGroupAnalysis() {
+            const { criticalAreas, failsByPerformance, performanceFullNames } = performanceMetrics;
+            const analysisTitle = document.getElementById('analysis-title');
+            const diagnosisDiv = document.getElementById('analysis-diagnosis');
+            diagnosisDiv.innerHTML = '';
+            
+            analysisTitle.textContent = `🎯 Análisis y Foco Pedagógico Grupal`;
+            document.getElementById('radar-chart-title').textContent = `Promedio de Grupo por Dimensión`;
+
+            // --- Área Crítica y Diagnóstico ---
+            if (criticalAreas.length === 0) {
+                diagnosisDiv.innerHTML = '<p class="text-lg text-emerald-400 font-bold">¡Excelente desempeño! El grupo no presenta áreas críticas de refuerzo.</p>';
+                return;
+            }
+            
+            const maxFails = failsByPerformance[criticalAreas[0]];
+            let criticalInfo = criticalAreas.map(key => {
+                const fullName = performanceFullNames[key];
+                const abbreviation = fullName.match(/\(([^)]+)\)/)?.[1] || key;
+                return { key, fullName, abbreviation };
+            });
+
+            let diagnosisHTML = `
+                <p class="text-lg vibrant-text-primary">El foco de intervención principal se encuentra en:</p>
+                <ul class="list-disc list-inside ml-4 space-y-1">
+            `;
+            
+            criticalInfo.forEach(info => {
+                 diagnosisHTML += `<li class="text-red-400"><strong>${info.fullName}</strong> (${maxFails} estudiantes perdidos).</li>`;
+            });
+            diagnosisHTML += `</ul>`;
+
+
+            // --- Recomendación de Nivelación ---
+            let nivelacionTitle = '';
+            let nivelacionSteps = '';
+
+            if (criticalAreas.includes('D1') && criticalAreas.includes('D2')) {
+                nivelacionTitle = 'Taller de Ensamblaje y Documentación (D1 y D2)';
+                nivelacionSteps = `
+                    <p class="mt-2 text-gray-300">Debido al empate en D1 (Clasificación de Componentes) y D2 (Proceso de Creación), la actividad debe ser integradora:</p>
+                    <ol class="list-decimal list-inside ml-4 space-y-1 text-gray-400">
+                        <li><strong>Fase 1: Reconocimiento (D1):</strong> Proporcionar kits de componentes desarmados (o imágenes/diagramas). Cada estudiante debe identificar y nombrar correctamente cada pieza.</li>
+                        <li><strong>Fase 2: Secuencia Lógica (D2):</strong> Los estudiantes deben crear un diagrama de flujo simple o una lista paso a paso (manualmente) sobre el orden correcto para ensamblar el objeto.</li>
+                        <li><strong>Fase 3: Ejecución Práctica (D1 y D2):</strong> Seguir su propio proceso para ensamblar el objeto. Esto refuerza la clasificación y el seguimiento de instrucciones.</li>
+                        <li><strong>Criterio de Aprobación:</strong> El objeto debe estar correctamente ensamblado y el diagrama de flujo debe ser lógico y funcional.</li>
+                    </ol>
+                `;
+            } else if (criticalAreas.includes('D3')) {
+                 nivelacionTitle = 'Maratón de Productividad en Office (D3)';
+                 nivelacionSteps = `
+                    <p class="mt-2 text-gray-300">Si el foco es D3 (Manejo de Office), la nivelación debe centrarse en habilidades funcionales básicas:</p>
+                    <ol class="list-decimal list-inside ml-4 space-y-1 text-gray-400">
+                        <li><strong>Actividad:</strong> Crear un informe corto (ej. sobre su animal favorito) utilizando una plantilla de texto.</li>
+                        <li><strong>Foco:</strong> Uso de herramientas clave: cambiar fuente, alinear texto, insertar imagen (con ajuste de texto) y crear una lista numerada/con viñetas.</li>
+                        <li><strong>Criterio de Aprobación:</strong> Lograr las 4 tareas de formato y guardar el archivo correctamente en una ubicación específica (simulada).</li>
+                    </ol>
+                `;
+            } else {
+                 nivelacionTitle = 'Taller de Identificación Rápida y Refuerzo (Genérico)';
+                 nivelacionSteps = `
+                    <p class="mt-2 text-gray-300">Enfocarse en la dimensión con mayor déficit mediante ejercicios de emparejamiento y práctica guiada para consolidar conceptos básicos.</p>
+                    <p class="mt-2 text-gray-300">Implementar el mismo tipo de actividad descrita en los ejemplos anteriores, pero centrada exclusivamente en el desempeño ${criticalInfo[0].abbreviation}.</p>
+                `;
+            }
+
+            diagnosisHTML += `<h3 class="text-xl font-bold mt-6 vibrant-text-secondary">Recomendación de Nivelación: ${nivelacionTitle}</h3>${nivelacionSteps}`;
+            
+            // --- Filtro por Estudiante (Listado de Reprobados en Área Crítica) ---
+            const studentsFailedInCriticalArea = studentData.filter(student => {
+                // Un estudiante perdió si tiene al menos un fallo general Y su nota en el área crítica es < 3.0
+                return criticalAreas.some(key => student[key] < PASS_GRADE);
+            });
+            
+            const listHTML = studentsFailedInCriticalArea.map(student => {
+                const notes = criticalAreas.map(key => `${key}: <span class="grade-fail">${student[key].toFixed(2)}</span>`).join(', ');
+                return `<li class="text-gray-300"><strong>${student.Estudiante}</strong>: ${notes}</li>`;
+            }).join('');
+
+            diagnosisHTML += `
+                <h3 class="text-xl font-bold mt-6 vibrant-text-secondary">Estudiantes que Reprobaron en el Área Crítica (nota < 3.0)</h3>
+                <ul class="list-disc list-inside ml-4 space-y-1">
+                    ${listHTML || '<li class="text-emerald-400">Ningún estudiante reprobó en las áreas críticas identificadas.</li>'}
+                </ul>
+            `;
+
+
+            diagnosisDiv.innerHTML = diagnosisHTML;
+        }
+
+
+        // --------------------------------------------------------------------------------
+        // 6. INICIALIZACIÓN
+        // --------------------------------------------------------------------------------
+
+        window.onload = function() {
+            parseAndAnalyzeData();
+            renderKPIs();
+            renderStudentFilters();
+            renderTableHeader();
+            setupTableSorting();
+            renderStudentTable();
+            // Inicialización de Gráficas por defecto
+            createFailsChart();
+            createDimensionesChart(); // Radar Grupal por defecto
+            createDistributionChart('Promedio Período'); // <-- CORRECCIÓN: Inicializar la distribución con el Promedio General
+            renderGroupAnalysis(); // Llamamos al análisis grupal por defecto
+            
+            // Inicializar la primera pestaña activa
+            switchChart('fails'); 
+        };
+
+    </script>
+</body>
+</html>
